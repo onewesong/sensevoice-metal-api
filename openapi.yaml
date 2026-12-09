@@ -59,6 +59,7 @@ paths:
                             text: {type: string}
                             tags: {$ref: '#/components/schemas/Tags'}
         '400': {$ref: '#/components/responses/Error'}
+        '408': {$ref: '#/components/responses/Error'}
         '413': {$ref: '#/components/responses/Error'}
         '415': {$ref: '#/components/responses/Error'}
         '422': {$ref: '#/components/responses/Error'}
@@ -88,6 +89,7 @@ paths:
                           properties:
                             tags: {$ref: '#/components/schemas/Tags'}
         '400': {$ref: '#/components/responses/Error'}
+        '408': {$ref: '#/components/responses/Error'}
         '413': {$ref: '#/components/responses/Error'}
         '415': {$ref: '#/components/responses/Error'}
         '422': {$ref: '#/components/responses/Error'}
