@@ -1,0 +1,147 @@
+openapi: 3.1.0
+info:
+  title: SenseVoice Metal API
+  version: 0.1.0
+servers:
+  - url: http://127.0.0.1:8080
+paths:
+  /healthz:
+    get:
+      operationId: health
+      responses:
+        '200':
+          description: HTTP service is alive. Does not load the model.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: {const: ok}
+  /v1/models:
+    get:
+      operationId: models
+      responses:
+        '200':
+          description: Model status and actual backend. Backend is null while unloaded.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, backend, status]
+                properties:
+                  id: {const: sensevoice-small}
+                  backend: {type: [string, 'null']}
+                  status: {enum: [unloaded, loading, ready, failed]}
+  /v1/audio/transcriptions:
+    post:
+      operationId: transcribe
+      requestBody:
+        $ref: '#/components/requestBodies/Audio'
+      responses:
+        '200':
+          description: Transcript and VAD segments in original audio time.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [text, segments]
+                properties:
+                  text: {type: string}
+                  segments:
+                    type: array
+                    items:
+                      allOf:
+                        - $ref: '#/components/schemas/Segment'
+                        - type: object
+                          required: [text]
+                          properties:
+                            text: {type: string}
+                            tags: {$ref: '#/components/schemas/Tags'}
+        '400': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /v1/audio/analysis:
+    post:
+      operationId: analyze
+      requestBody:
+        $ref: '#/components/requestBodies/Audio'
+      responses:
+        '200':
+          description: VAD segments with the labels emitted by the model.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [segments]
+                properties:
+                  segments:
+                    type: array
+                    items:
+                      allOf:
+                        - $ref: '#/components/schemas/Segment'
+                        - type: object
+                          required: [tags]
+                          properties:
+                            tags: {$ref: '#/components/schemas/Tags'}
+        '400': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+components:
+  requestBodies:
+    Audio:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [file]
+            properties:
+              file:
+                type: string
+                format: binary
+                description: WAV, MP3, M4A, or FLAC. Maximum 100 MiB and 60 minutes of decoded audio.
+              language: {enum: [auto, zh, yue, en, ja, ko], default: auto}
+              itn: {type: boolean, default: true}
+              include_tags:
+                type: boolean
+                default: false
+                description: Include labels in transcription. Analysis always returns labels.
+  schemas:
+    Segment:
+      type: object
+      required: [start, end]
+      properties:
+        start: {type: number, minimum: 0, description: Start time in seconds}
+        end: {type: number, minimum: 0, description: End time in seconds}
+    Tags:
+      type: object
+      required: [language, emotion, events]
+      properties:
+        language: {type: [string, 'null']}
+        emotion: {type: [string, 'null']}
+        events:
+          type: array
+          items: {type: string}
+  responses:
+    Error:
+      description: Request, decoding, inference, or service error.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error:
+                type: object
+                required: [code, message]
+                properties:
+                  code: {type: string}
+                  message: {type: string}
